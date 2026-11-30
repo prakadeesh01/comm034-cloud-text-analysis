@@ -1,3 +1,9 @@
+locals {
+    app_dir  = abspath("${path.root}/../app")
+  app_hash = substr(sha1(join("", [for f in sort(fileset(local.app_dir, "**")) : filesha1("${local.app_dir}/${f}")])), 0, 12)
+  image    = "${var.region}-docker.pkg.dev/${var.project_id}/flask-gateway/flask-gateway:${local.app_hash}"
+}
+
 resource "google_artifact_registry_repository" "this" {
   repository_id = "flask-gateway"
   location      = var.region
@@ -12,9 +18,11 @@ resource "google_service_account" "this" {
   project      = var.project_id
 }
 
-resource "terraform_data" "first_image" {
+resource "terraform_data" "image_build" {
+  triggers_replace = [local.app_hash]
+
   provisioner "local-exec" {
-    command = "gcloud builds submit ../app/ --tag ${var.region}-docker.pkg.dev/${var.project_id}/flask-gateway/flask-gateway:initial --project ${var.project_id} --quiet"
+    command = "gcloud builds submit ${local.app_dir} --tag ${local.image} --project ${var.project_id} --quiet"
   }
 
   depends_on = [google_artifact_registry_repository.this]
@@ -29,7 +37,7 @@ resource "google_cloud_run_v2_service" "this" {
     service_account = google_service_account.this.email
 
     containers {
-      image = "${var.region}-docker.pkg.dev/${var.project_id}/flask-gateway/flask-gateway:initial"
+      image = local.image
 
       env {
         name  = "FUNCTION_URL"
@@ -47,11 +55,7 @@ resource "google_cloud_run_v2_service" "this" {
     }
   }
 
-  lifecycle {
-    ignore_changes = [template[0].containers[0].image]
-  }
-
-  depends_on = [terraform_data.first_image]
+  depends_on = [terraform_data.image_build]
 }
 
 resource "google_cloud_run_v2_service_iam_member" "public" {
