@@ -28,7 +28,7 @@ module "analysis_function" {
   project_id    = var.project_id
   region        = var.region
   name          = "text-analysis"
-  entry_point   = "hello"
+  entry_point   = "analyse_text"
   source_dir    = "${path.root}/../function"
   source_bucket = module.storage.source_bucket_name
 
@@ -36,10 +36,10 @@ module "analysis_function" {
 }
 
 module "gateway" {
-  source       = "./modules/gateway"
-  project_id   = var.project_id
-  region       = var.region
-  function_url = module.analysis_function.url
+  source        = "./modules/gateway"
+  project_id    = var.project_id
+  region        = var.region
+  function_url  = module.analysis_function.url
   function_name = module.analysis_function.name
 
   depends_on = [google_project_service.apis]

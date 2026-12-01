@@ -3,27 +3,52 @@ import os
 import google.auth.transport.requests
 import google.oauth2.id_token
 import requests
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
 FUNCTION_URL = os.environ.get("FUNCTION_URL", "http://localhost:8081")
 
 
-@app.route("/")
-def index():
-    """Call the cloud function with an ID token and return its reply.
+def call_function(payload):
+    """POST a JSON payload to the private cloud function with an ID token.
 
+    Args:
+        payload: dict sent as the JSON body.
     Returns:
-        JSON with Flask greeting and function response.
+        Tuple of (parsed JSON reply, HTTP status code).
     """
     token = google.oauth2.id_token.fetch_id_token(
         google.auth.transport.requests.Request(), FUNCTION_URL
     )
-    resp = requests.get(
-        FUNCTION_URL, headers={"Authorization": f"Bearer {token}"}, timeout=10
-    ).json()
-    return jsonify({"flask": "hello from gateway", "function_said": resp})
+    resp = requests.post(
+        FUNCTION_URL,
+        json=payload,
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=30,
+    )
+    return resp.json(), resp.status_code
+
+
+@app.route("/")
+def index():
+    """Health check for the gateway.
+
+    Returns:
+        JSON status message.
+    """
+    return jsonify({"status": "gateway running", "try": "POST /analyse"})
+
+
+@app.route("/analyse", methods=["POST"])
+def analyse():
+    """Forward a text-analysis request to the cloud function.
+
+    Returns:
+        The function's JSON reply and status code.
+    """
+    body, status = call_function(request.get_json(silent=True) or {})
+    return jsonify(body), status
 
 
 if __name__ == "__main__":
