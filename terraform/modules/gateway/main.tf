@@ -69,7 +69,7 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
 resource "google_cloud_run_service_iam_member" "gateway_invokes_function" {
   location = var.region
   project  = var.project_id
-  service  = "text-analysis"
+  service  = var.function_name
   role     = "roles/run.invoker"
   member   = "serviceAccount:${google_service_account.this.email}"
 }

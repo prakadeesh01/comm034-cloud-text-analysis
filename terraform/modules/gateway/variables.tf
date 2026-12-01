@@ -12,3 +12,8 @@ variable "function_url" {
   description = "URL of the cloud function the gateway calls."
   type        = string
 }
+
+variable "function_name" {
+  description = "Name of the cloud function the gateway is allowed to call."
+  type        = string
+}

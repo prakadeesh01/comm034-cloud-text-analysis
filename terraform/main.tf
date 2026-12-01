@@ -19,6 +19,8 @@ module "storage" {
   source     = "./modules/storage"
   project_id = var.project_id
   region     = var.region
+
+  depends_on = [google_project_service.apis]
 }
 
 module "analysis_function" {
@@ -38,6 +40,7 @@ module "gateway" {
   project_id   = var.project_id
   region       = var.region
   function_url = module.analysis_function.url
+  function_name = module.analysis_function.name
 
   depends_on = [google_project_service.apis]
 }
