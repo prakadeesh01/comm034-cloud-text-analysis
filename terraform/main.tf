@@ -23,6 +23,14 @@ module "storage" {
   depends_on = [google_project_service.apis]
 }
 
+module "firestore" {
+  source     = "./modules/firestore"
+  project_id = var.project_id
+  region     = var.region
+
+  depends_on = [google_project_service.apis]
+}
+
 module "analysis_function" {
   source        = "./modules/cloud_function"
   project_id    = var.project_id
@@ -61,4 +69,10 @@ resource "google_storage_bucket_iam_member" "function_reads_data" {
   bucket = module.storage.data_bucket_name
   role   = "roles/storage.objectViewer"
   member = "serviceAccount:${module.analysis_function.service_account_email}"
+}
+
+resource "google_project_iam_member" "gateway_uses_firestore" {
+  project = var.project_id
+  role    = "roles/datastore.user"
+  member  = "serviceAccount:${module.gateway.service_account_email}"
 }

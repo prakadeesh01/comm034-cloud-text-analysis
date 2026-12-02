@@ -5,13 +5,16 @@
   <h1>Results</h1>
   <a class="btn" href="/">Analyse more files</a>
 </div>
-<p class="muted">{{ results|length }} file(s) analysed in parallel in {{ "%.0f"|format(total_ms) }} ms.</p>
+<p class="muted">{{ results|length }} file(s) processed in parallel in {{ "%.0f"|format(total_ms) }} ms. {{ cached_count }} served from the cache.</p>
 
 {% for r in results %}
 <section class="card">
   <div class="head">
     <h2>{{ r.filename }}</h2>
-    <span class="muted">{{ "%.0f"|format(r.duration_ms) }} ms</span>
+        <span class="muted">
+      {% if r.cached %}<span style="background:#1e8e3e;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;">cached</span>{% else %}<span style="background:#5f6368;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;">analysed</span>{% endif %}
+      {{ "%.0f"|format(r.duration_ms) }} ms
+    </span>
   </div>
   {% if r.sha256 %}<code>SHA-256 {{ r.sha256 }}</code>{% endif %}
 
