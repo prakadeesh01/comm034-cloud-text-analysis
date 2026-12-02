@@ -36,12 +36,19 @@ resource "google_cloud_run_v2_service" "this" {
   template {
     service_account = google_service_account.this.email
 
+    max_instance_request_concurrency = 2
+
     containers {
       image = local.image
 
       env {
         name  = "FUNCTION_URL"
         value = var.function_url
+      }
+
+      env {
+        name  = "DATA_BUCKET"
+        value = var.data_bucket
       }
 
       ports {

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Results - Text Analysis{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Results</h1>
+  <a class="btn" href="/">Analyse more files</a>
+</div>
+<p class="muted">{{ results|length }} file(s) analysed in parallel in {{ "%.0f"|format(total_ms) }} ms.</p>
+
+{% for r in results %}
+<section class="card">
+  <div class="head">
+    <h2>{{ r.filename }}</h2>
+    <span class="muted">{{ "%.0f"|format(r.duration_ms) }} ms</span>
+  </div>
+  {% if r.sha256 %}<code>SHA-256 {{ r.sha256 }}</code>{% endif %}
+
+  {% if r.error %}
+    <div class="error">{{ r.error }}</div>
+  {% else %}
+    {% set res = r.results %}
+    {% if res.sentence_lengths %}
+      {% set s = res.sentence_lengths %}
+      <h3>Sentence length (words)</h3>
+      <table>
+        <tr><th class="num">Sentences</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Std dev</th><th class="num">Min</th><th class="num">Max</th></tr>
+        <tr><td class="num">{{ s.count }}</td><td class="num">{{ "%.2f"|format(s.mean) }}</td><td class="num">{{ "%.2f"|format(s.median) }}</td><td class="num">{{ "%.2f"|format(s.std) }}</td><td class="num">{{ s.min }}</td><td class="num">{{ s.max }}</td></tr>
+      </table>
+    {% endif %}
+    <div class="grid">
+      {% if res.word_frequency is defined %}
+      <div>
+        <h3>Top {{ res.word_frequency|length }} words</h3>
+        <div class="scroll"><table>
+          <tr><th class="num">#</th><th>Word</th><th class="num">Count</th></tr>
+          {% for w in res.word_frequency %}<tr><td class="num">{{ loop.index }}</td><td>{{ w.word }}</td><td class="num">{{ w.count }}</td></tr>{% endfor %}
+        </table></div>
+      </div>
+      {% endif %}
+      {% if res.sentence_starts is defined %}
+      <div>
+        <h3>Top {{ res.sentence_starts|length }} sentence starts</h3>
+        <div class="scroll"><table>
+          <tr><th class="num">#</th><th>Word</th><th class="num">Count</th></tr>
+          {% for w in res.sentence_starts %}<tr><td class="num">{{ loop.index }}</td><td>{{ w.word }}</td><td class="num">{{ w.count }}</td></tr>{% endfor %}
+        </table></div>
+      </div>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

@@ -36,7 +36,7 @@ resource "google_cloudfunctions2_function" "this" {
   }
 
   service_config {
-    max_instance_count    = 1
+    max_instance_count    = var.max_instances
     available_memory      = "256M"
     timeout_seconds       = 60
     service_account_email = google_service_account.this.email

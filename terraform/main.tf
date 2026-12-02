@@ -31,6 +31,11 @@ module "analysis_function" {
   entry_point   = "analyse_text"
   source_dir    = "${path.root}/../function"
   source_bucket = module.storage.source_bucket_name
+  max_instances = 4
+
+  env_vars = {
+    DATA_BUCKET = module.storage.data_bucket_name
+  }
 
   depends_on = [google_project_service.apis]
 }
@@ -41,6 +46,19 @@ module "gateway" {
   region        = var.region
   function_url  = module.analysis_function.url
   function_name = module.analysis_function.name
+  data_bucket   = module.storage.data_bucket_name
 
   depends_on = [google_project_service.apis]
+}
+
+resource "google_storage_bucket_iam_member" "gateway_writes_data" {
+  bucket = module.storage.data_bucket_name
+  role   = "roles/storage.objectCreator"
+  member = "serviceAccount:${module.gateway.service_account_email}"
+}
+
+resource "google_storage_bucket_iam_member" "function_reads_data" {
+  bucket = module.storage.data_bucket_name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${module.analysis_function.service_account_email}"
 }

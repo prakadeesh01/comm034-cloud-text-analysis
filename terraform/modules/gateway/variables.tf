@@ -17,3 +17,8 @@ variable "function_name" {
   description = "Name of the cloud function the gateway is allowed to call."
   type        = string
 }
+
+variable "data_bucket" {
+  description = "Bucket where uploaded files are stored."
+  type        = string
+}
