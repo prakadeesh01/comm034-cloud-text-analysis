@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Report - Text Analysis{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Warehouse report</h1>
+  <form action="/pipeline/run" method="post"><button type="submit">Run pipeline now</button></form>
+</div>
+<p class="muted">Live statistics queried from BigQuery. Data arrives through the hourly pipeline or the button above.</p>
+
+{% if message %}<div class="card">{{ message }}</div>{% endif %}
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+
+{% if data %}
+{% set t = data.totals[0] %}{% set c = data.cache[0] %}{% set l = data.lengths[0] %}
+<div class="grid">
+  <section class="card">
+    <h3>Files and requests</h3>
+    <table>
+      <tr><td>Unique files analysed</td><td class="num">{{ t.files }}</td></tr>
+      <tr><td>File requests</td><td class="num">{{ t.requests }}</td></tr>
+    </table>
+  </section>
+  <section class="card">
+    <h3>Cache hits vs fresh analyses</h3>
+    <table>
+      <tr><th></th><th class="num">Requests</th><th class="num">Avg ms</th></tr>
+      <tr><td>Cached</td><td class="num">{{ c.hits }}</td><td class="num">{{ "%.0f"|format(c.hit_ms or 0) }}</td></tr>
+      <tr><td>Analysed</td><td class="num">{{ c.fresh }}</td><td class="num">{{ "%.0f"|format(c.fresh_ms or 0) }}</td></tr>
+    </table>
+  </section>
+  <section class="card">
+    <h3>Sentence length across the corpus</h3>
+    <table>
+      <tr><td>Sentences</td><td class="num">{{ l.sentences or 0 }}</td></tr>
+      <tr><td>Mean length (words, weighted)</td><td class="num">{{ "%.2f"|format(l.weighted_mean or 0) }}</td></tr>
+      <tr><td>Median of file medians</td><td class="num">{{ "%.2f"|format(l.median_of_medians or 0) }}</td></tr>
+      <tr><td>Shortest / longest</td><td class="num">{{ l.shortest or 0 }} / {{ l.longest or 0 }}</td></tr>
+    </table>
+  </section>
+</div>
+
+<div class="grid">
+  <section class="card">
+    <h3>Top words across all files</h3>
+    <table>
+      <tr><th class="num">#</th><th>Word</th><th class="num">Count</th><th class="num">Files</th></tr>
+      {% for w in data.top_words %}<tr><td class="num">{{ loop.index }}</td><td>{{ w.word }}</td><td class="num">{{ w.total }}</td><td class="num">{{ w.files }}</td></tr>{% endfor %}
+    </table>
+  </section>
+  <section class="card">
+    <h3>Top sentence starts across all files</h3>
+    <table>
+      <tr><th class="num">#</th><th>Word</th><th class="num">Count</th><th class="num">Files</th></tr>
+      {% for w in data.top_starts %}<tr><td class="num">{{ loop.index }}</td><td>{{ w.word }}</td><td class="num">{{ w.total }}</td><td class="num">{{ w.files }}</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+
+<div class="grid">
+  <section class="card">
+    <h3>Most requested files</h3>
+    <table>
+      <tr><th>File</th><th class="num">Requests</th><th class="num">Names used</th></tr>
+      {% for p in data.popular %}<tr><td title="{{ p.sha256 }}">{{ p.filename or p.sha256[:12] }}</td><td class="num">{{ p.requests }}</td><td class="num">{{ p.names }}</td></tr>{% endfor %}
+    </table>
+  </section>
+  <section class="card">
+    <h3>Requests per day (last 14 days)</h3>
+    <table>
+      <tr><th>Day</th><th class="num">Requests</th><th class="num">Cached</th></tr>
+      {% for d in data.per_day %}<tr><td>{{ d.day }}</td><td class="num">{{ d.requests }}</td><td class="num">{{ d.hits }}</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+
+<section class="card">
+  <h3>Recent pipeline runs</h3>
+  <table>
+    <tr><th>Time (UTC)</th><th>Trigger</th><th class="num">Files</th><th class="num">Requests</th><th class="num">ms</th><th>Status</th></tr>
+    {% for r in data.runs %}<tr><td>{{ r.run_at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td>{{ r.trigger }}</td><td class="num">{{ r.files_loaded }}</td><td class="num">{{ r.requests_loaded }}</td><td class="num">{{ "%.0f"|format(r.duration_ms or 0) }}</td><td>{{ r.status }}</td></tr>{% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endblock %}

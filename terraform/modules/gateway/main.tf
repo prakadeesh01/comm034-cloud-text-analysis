@@ -51,6 +51,16 @@ resource "google_cloud_run_v2_service" "this" {
         value = var.data_bucket
       }
 
+      env {
+        name  = "PIPELINE_URL"
+        value = var.pipeline_url
+      }
+
+      env {
+        name  = "BQ_DATASET"
+        value = var.bq_dataset
+      }
+
       ports {
         container_port = 8080
       }

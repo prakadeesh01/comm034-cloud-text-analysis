@@ -22,3 +22,13 @@ variable "data_bucket" {
   description = "Bucket where uploaded files are stored."
   type        = string
 }
+
+variable "pipeline_url" {
+  description = "URL of the warehouse pipeline function (manual trigger)."
+  type        = string
+}
+
+variable "bq_dataset" {
+  description = "BigQuery dataset the report page queries."
+  type        = string
+}

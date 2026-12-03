@@ -7,15 +7,18 @@ from concurrent.futures import ThreadPoolExecutor
 import google.auth.transport.requests
 import google.oauth2.id_token
 import requests
-from flask import Flask, render_template, request
+from flask import Flask, redirect, render_template, request, url_for
 from google.api_core.exceptions import PreconditionFailed
 from google.cloud import firestore, storage
+
+import warehouse
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024
 
 FUNCTION_URL = os.environ.get("FUNCTION_URL", "http://localhost:8081")
 DATA_BUCKET = os.environ.get("DATA_BUCKET", "")
+PIPELINE_URL = os.environ.get("PIPELINE_URL", "")
 ANALYSES = ("word_frequency", "sentence_starts", "sentence_lengths")
 MAX_WORKERS = 4
 
@@ -108,19 +111,21 @@ def store_upload(sha, data):
     return name
 
 
-def call_function(payload):
-    """POST a JSON payload to the private cloud function with an ID token.
+def call_function(payload, url=None):
+    """POST a JSON payload to a private cloud function with an ID token.
 
     Args:
         payload: dict sent as the JSON body.
+        url: function URL; defaults to the analysis function.
     Returns:
         Tuple of (parsed JSON reply, HTTP status code).
     """
+    url = url or FUNCTION_URL
     token = google.oauth2.id_token.fetch_id_token(
-        google.auth.transport.requests.Request(), FUNCTION_URL
+        google.auth.transport.requests.Request(), url
     )
     resp = requests.post(
-        FUNCTION_URL,
+        url,
         json=payload,
         headers={"Authorization": f"Bearer {token}"},
         timeout=120,
@@ -201,6 +206,34 @@ def analyse():
         total_ms=total_ms, cached_count=cached_count,
     )
 
+@app.route("/report")
+def report():
+    """Show summary statistics queried live from BigQuery.
+
+    Returns:
+        Rendered report page.
+    """
+    try:
+        data = warehouse.report()
+    except Exception as e:
+        return render_template("report.html", data=None, error=f"Warehouse query failed: {e}"), 500
+    return render_template("report.html", data=data, message=request.args.get("msg"))
+
+
+@app.route("/pipeline/run", methods=["POST"])
+def run_pipeline():
+    """Trigger the warehouse pipeline on demand, then show the report.
+
+    Returns:
+        Redirect to the report page with the run summary.
+    """
+    try:
+        body, status = call_function({"trigger": "manual"}, url=PIPELINE_URL)
+        msg = (f"Pipeline run {body.get('status')}: {body.get('files_loaded')} files and "
+               f"{body.get('requests_loaded')} requests loaded.")
+    except Exception as e:
+        msg = f"Pipeline call failed: {e}"
+    return redirect(url_for("report", msg=msg))
 
 if __name__ == "__main__":
     app.run(port=5000, debug=True)

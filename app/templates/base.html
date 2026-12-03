@@ -22,10 +22,13 @@
   .scroll { max-height: 360px; overflow-y: auto; }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   code { font-size: 12px; color: #5b6676; }
+  nav { display: flex; gap: 16px; margin-bottom: 16px; }
+  nav a { color: #0b6e75; font-weight: 600; text-decoration: none; }
 </style>
 </head>
 <body>
 <main>
+<nav><a href="/">Analyse</a><a href="/report">Report</a></nav>
 {% block content %}{% endblock %}
 </main>
 </body>

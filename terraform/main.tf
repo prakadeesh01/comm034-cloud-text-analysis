@@ -78,6 +78,8 @@ module "gateway" {
   function_url  = module.analysis_function.url
   function_name = module.analysis_function.name
   data_bucket   = module.storage.data_bucket_name
+  pipeline_url  = module.pipeline.url
+  bq_dataset    = module.bigquery.dataset_id
 
   depends_on = [google_project_service.apis]
 }
@@ -98,4 +100,25 @@ resource "google_project_iam_member" "gateway_uses_firestore" {
   project = var.project_id
   role    = "roles/datastore.user"
   member  = "serviceAccount:${module.gateway.service_account_email}"
+}
+
+resource "google_bigquery_dataset_iam_member" "gateway_reads_warehouse" {
+  project    = var.project_id
+  dataset_id = module.bigquery.dataset_id
+  role       = "roles/bigquery.dataViewer"
+  member     = "serviceAccount:${module.gateway.service_account_email}"
+}
+
+resource "google_project_iam_member" "gateway_runs_bq_jobs" {
+  project = var.project_id
+  role    = "roles/bigquery.jobUser"
+  member  = "serviceAccount:${module.gateway.service_account_email}"
+}
+
+resource "google_cloud_run_service_iam_member" "gateway_invokes_pipeline" {
+  project  = var.project_id
+  location = var.region
+  service  = module.pipeline.name
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${module.gateway.service_account_email}"
 }
