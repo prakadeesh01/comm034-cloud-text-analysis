@@ -1,6 +1,6 @@
 locals {
-    app_dir  = abspath("${path.root}/../app")
-  app_hash = substr(sha1(join("", [for f in sort(fileset(local.app_dir, "**")) : filesha1("${local.app_dir}/${f}")])), 0, 12)
+  app_dir  = abspath("${path.root}/../app")
+  app_hash = substr(sha1(join("", [for f in sort(fileset(local.app_dir, "**")) : filesha1("${local.app_dir}/${f}") if !strcontains(f, "__pycache__")])), 0, 12)
   image    = "${var.region}-docker.pkg.dev/${var.project_id}/flask-gateway/flask-gateway:${local.app_hash}"
 }
 

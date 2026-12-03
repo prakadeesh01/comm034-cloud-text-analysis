@@ -2,6 +2,7 @@ data "archive_file" "source" {
   type        = "zip"
   source_dir  = var.source_dir
   output_path = "${path.root}/build/${var.name}.zip"
+  excludes    = ["**/__pycache__/**"]
 }
 
 resource "google_storage_bucket_object" "source" {
