@@ -31,6 +31,14 @@ module "firestore" {
   depends_on = [google_project_service.apis]
 }
 
+module "bigquery" {
+  source     = "./modules/bigquery"
+  project_id = var.project_id
+  region     = var.region
+
+  depends_on = [google_project_service.apis]
+}
+
 module "analysis_function" {
   source        = "./modules/cloud_function"
   project_id    = var.project_id
@@ -44,6 +52,21 @@ module "analysis_function" {
   env_vars = {
     DATA_BUCKET = module.storage.data_bucket_name
   }
+
+  depends_on = [google_project_service.apis]
+}
+
+module "pipeline" {
+  source        = "./modules/pipeline"
+  project_id    = var.project_id
+  region        = var.region
+  name          = "warehouse-pipeline"
+  entry_point   = "run_pipeline"
+  source_dir    = "${path.root}/../pipeline"
+  source_bucket = module.storage.source_bucket_name
+  max_instances = 1
+  dataset_id    = module.bigquery.dataset_id
+  schedule      = var.pipeline_schedule
 
   depends_on = [google_project_service.apis]
 }

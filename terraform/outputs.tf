@@ -13,3 +13,11 @@ output "source_bucket" {
 output "gateway_url" {
   value = module.gateway.url
 }
+
+output "bq_dataset" {
+  value = module.bigquery.dataset_id
+}
+
+output "pipeline_url" {
+  value = module.pipeline.url
+}
