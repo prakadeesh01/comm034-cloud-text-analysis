@@ -1,20 +1,49 @@
 {% extends "base.html" %}
 {% block title %}Results - Text Analysis{% endblock %}
 {% block content %}
+{% macro badge(r) -%}
+{%- if r.error %}<span style="background:#c5221f;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;">error</span>
+{%- elif r.cached %}<span style="background:#1e8e3e;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;">cached</span>
+{%- else %}<span style="background:#5f6368;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;">analysed</span>{% endif %}
+{%- endmacro %}
 <div class="head">
   <h1>Results</h1>
   <a class="btn" href="/">Analyse more files</a>
 </div>
 <p class="muted">{{ results|length }} file(s) processed in parallel in {{ "%.0f"|format(total_ms) }} ms. {{ cached_count }} served from the cache.</p>
 
+{% if results|length > 1 %}
+<section class="card">
+  <h2>Comparison</h2>
+  <div class="scroll"><table>
+    <tr><th>File</th><th>Status</th><th class="num">Time (ms)</th><th class="num">Sentences</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Std dev</th><th>Top word</th><th>Top start</th></tr>
+    {% for r in results %}
+    {% set res = r.results or {} %}
+    {% set s = res.sentence_lengths %}
+    {% set w = res.word_frequency %}
+    {% set st = res.sentence_starts %}
+    <tr>
+      <td>{{ r.filename }}</td>
+      <td>{{ badge(r) }}</td>
+      <td class="num">{{ "%.0f"|format(r.duration_ms) }}</td>
+      {% if s %}
+      <td class="num">{{ s.count }}</td><td class="num">{{ "%.2f"|format(s.mean) }}</td><td class="num">{{ "%.2f"|format(s.median) }}</td><td class="num">{{ "%.2f"|format(s.std) }}</td>
+      {% else %}
+      <td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td>
+      {% endif %}
+      <td>{% if w %}{{ w[0].word }} ({{ w[0].count }}){% else %}&mdash;{% endif %}</td>
+      <td>{% if st %}{{ st[0].word }} ({{ st[0].count }}){% else %}&mdash;{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</section>
+{% endif %}
+
 {% for r in results %}
 <section class="card">
   <div class="head">
     <h2>{{ r.filename }}</h2>
-        <span class="muted">
-      {% if r.cached %}<span style="background:#1e8e3e;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;">cached</span>{% else %}<span style="background:#5f6368;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;">analysed</span>{% endif %}
-      {{ "%.0f"|format(r.duration_ms) }} ms
-    </span>
+    <span class="muted">{{ badge(r) }} {{ "%.0f"|format(r.duration_ms) }} ms</span>
   </div>
   {% if r.sha256 %}<code>SHA-256 {{ r.sha256 }}</code>{% endif %}
 
