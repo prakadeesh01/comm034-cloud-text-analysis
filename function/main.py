@@ -52,5 +52,4 @@ def analyse_text(request):
     if not isinstance(text, str) or not text.strip():
         return {"error": "send JSON with an 'object' name or non-empty 'text'"}, 400
 
-    results = analyse(text)
-    return {"analyses": {name: results[name] for name in selected}}
+    return {"analyses": analyse(text, selected)}
