@@ -18,7 +18,8 @@ QUERIES = {
           COUNTIF(cache_hit) AS hits,
           COUNTIF(NOT cache_hit) AS fresh,
           AVG(IF(cache_hit, duration_ms, NULL)) AS hit_ms,
-          AVG(IF(NOT cache_hit, duration_ms, NULL)) AS fresh_ms
+          AVG(IF(NOT cache_hit, duration_ms, NULL)) AS fresh_ms,
+          AVG(duration_ms) AS avg_ms
         FROM `{ds}.requests`
     """,
     "top_words": """
@@ -44,8 +45,9 @@ QUERIES = {
           MAX(max_len) AS longest
         FROM `{ds}.files`
     """,
-    "per_day": """
-        SELECT DATE(created_at) AS day, COUNT(*) AS requests, COUNTIF(cache_hit) AS hits
+        "per_day": """
+        SELECT DATE(created_at) AS day, COUNT(*) AS requests, COUNTIF(cache_hit) AS hits,
+               AVG(duration_ms) AS avg_ms
         FROM `{ds}.requests`
         WHERE created_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 14 DAY)
         GROUP BY day

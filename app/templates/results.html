@@ -2,32 +2,53 @@
 {% block title %}Results - Text Analysis{% endblock %}
 {% block content %}
 {% macro badge(r) -%}
-{%- if r.error %}<span style="background:#c5221f;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;">error</span>
-{%- elif r.cached %}<span style="background:#1e8e3e;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;">cached</span>
-{%- else %}<span style="background:#5f6368;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px;">analysed</span>{% endif %}
+{%- if r.error %}<span class="badge error"><span class="bdot"></span>error</span>
+{%- elif r.cached %}<span class="badge cached"><span class="bdot"></span>cached</span>
+{%- else %}<span class="badge analysed"><span class="bdot"></span>analysed</span>{% endif %}
 {%- endmacro %}
-<div class="head">
+{% macro bars(items, c1, c2) -%}
+{% set mx = (items|map(attribute='count')|max) or 1 %}
+<div class="scroll"><table>
+  <tr><th class="num">#</th><th>Word</th><th>Count</th></tr>
+  {% for w in items %}
+  <tr><td class="num">{{ loop.index }}</td><td>{{ w.word }}</td>
+    <td><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="--i:{{ loop.index0 }};width:{{ w.count / mx * 100 }}%;background:linear-gradient(90deg,var({{ c1 }}),var({{ c2 }}))"></div></div><span class="bar-count">{{ "{:,}".format(w.count) }}</span></div></td></tr>
+  {% endfor %}
+</table></div>
+{%- endmacro %}
+
+<div class="page-header pop">
   <h1>Results</h1>
-  <a class="btn" href="/">Analyse more files</a>
+  <a class="btn" href="/">&larr; Analyse more files</a>
 </div>
-<p class="muted">{{ results|length }} file(s) processed in parallel in {{ "%.0f"|format(total_ms) }} ms. {{ cached_count }} served from the cache.</p>
+<p class="subtitle pop">{{ results|length }} file(s) processed in parallel in {{ "%.0f"|format(total_ms) }} ms. {{ cached_count }} served from the cache.</p>
+
+<div class="stats-row">
+  <div class="stat-tile pop"><div class="accent-bar" style="background:linear-gradient(90deg,var(--blue),var(--cyan))"></div>
+    <span class="stat-label">Files</span><span class="stat-value" data-count="{{ results|length }}">{{ results|length }}</span></div>
+  <div class="stat-tile pop"><div class="accent-bar" style="background:linear-gradient(90deg,var(--green),var(--teal))"></div>
+    <span class="stat-label">Cached</span><span class="stat-value" data-count="{{ cached_count }}">{{ cached_count }}</span></div>
+  <div class="stat-tile pop"><div class="accent-bar" style="background:linear-gradient(90deg,var(--violet),var(--rose))"></div>
+    <span class="stat-label">Total time</span><span class="stat-value"><span data-count="{{ '%.0f'|format(total_ms) }}">{{ "{:,.0f}".format(total_ms) }}</span><small>ms</small></span></div>
+  <div class="stat-tile pop"><div class="accent-bar" style="background:linear-gradient(90deg,var(--amber),var(--rose))"></div>
+    <span class="stat-label">Avg per file</span><span class="stat-value"><span data-count="{{ '%.0f'|format(total_ms / (results|length or 1)) }}">{{ "{:,.0f}".format(total_ms / (results|length or 1)) }}</span><small>ms</small></span></div>
+</div>
 
 {% if results|length > 1 %}
-<section class="card">
-  <h2>Comparison</h2>
+<div class="section-label pop">Comparison</div>
+<section class="card pop">
+  <h2><span class="dot" style="background:var(--cyan)"></span>File comparison</h2>
   <div class="scroll"><table>
     <tr><th>File</th><th>Status</th><th class="num">Time (ms)</th><th class="num">Sentences</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Std dev</th><th>Top word</th><th>Top start</th></tr>
     {% for r in results %}
     {% set res = r.results or {} %}
-    {% set s = res.sentence_lengths %}
-    {% set w = res.word_frequency %}
-    {% set st = res.sentence_starts %}
+    {% set s = res.sentence_lengths %}{% set w = res.word_frequency %}{% set st = res.sentence_starts %}
     <tr>
-      <td>{{ r.filename }}</td>
+      <td style="color:var(--text);font-weight:500">{{ r.filename }}</td>
       <td>{{ badge(r) }}</td>
       <td class="num">{{ "%.0f"|format(r.duration_ms) }}</td>
       {% if s %}
-      <td class="num">{{ s.count }}</td><td class="num">{{ "%.2f"|format(s.mean) }}</td><td class="num">{{ "%.2f"|format(s.median) }}</td><td class="num">{{ "%.2f"|format(s.std) }}</td>
+      <td class="num">{{ "{:,}".format(s.count) }}</td><td class="num">{{ "%.2f"|format(s.mean) }}</td><td class="num">{{ "%.2f"|format(s.median) }}</td><td class="num">{{ "%.2f"|format(s.std) }}</td>
       {% else %}
       <td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td>
       {% endif %}
@@ -39,43 +60,40 @@
 </section>
 {% endif %}
 
+<div class="section-label pop">File details</div>
 {% for r in results %}
-<section class="card">
-  <div class="head">
-    <h2>{{ r.filename }}</h2>
-    <span class="muted">{{ badge(r) }} {{ "%.0f"|format(r.duration_ms) }} ms</span>
+<section class="card pop">
+  <div class="file-header">
+    <h2><span class="dot" style="background:{% if r.error %}var(--rose){% elif r.cached %}var(--green){% else %}var(--blue){% endif %}"></span>{{ r.filename }}</h2>
+    <span class="muted" style="display:flex;align-items:center;gap:10px;font-size:12px">{{ badge(r) }}<span style="font-family:var(--font-mono)">{{ "%.0f"|format(r.duration_ms) }} ms</span></span>
   </div>
   {% if r.sha256 %}<code>SHA-256 {{ r.sha256 }}</code>{% endif %}
 
   {% if r.error %}
-    <div class="error">{{ r.error }}</div>
+    <div class="error" style="margin-top:14px">{{ r.error }}</div>
   {% else %}
     {% set res = r.results %}
     {% if res.sentence_lengths %}
       {% set s = res.sentence_lengths %}
-      <h3>Sentence length (words)</h3>
-      <table>
-        <tr><th class="num">Sentences</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Std dev</th><th class="num">Min</th><th class="num">Max</th></tr>
-        <tr><td class="num">{{ s.count }}</td><td class="num">{{ "%.2f"|format(s.mean) }}</td><td class="num">{{ "%.2f"|format(s.median) }}</td><td class="num">{{ "%.2f"|format(s.std) }}</td><td class="num">{{ s.min }}</td><td class="num">{{ s.max }}</td></tr>
-      </table>
+      <div class="stats-row compact" style="margin-top:14px">
+        <div class="stat-tile"><div class="accent-bar" style="background:var(--blue)"></div><span class="stat-label">Sentences</span><span class="stat-value">{{ "{:,}".format(s.count) }}</span></div>
+        <div class="stat-tile"><div class="accent-bar" style="background:var(--green)"></div><span class="stat-label">Mean</span><span class="stat-value">{{ "%.1f"|format(s.mean) }}</span></div>
+        <div class="stat-tile"><div class="accent-bar" style="background:var(--violet)"></div><span class="stat-label">Median</span><span class="stat-value">{{ "%.1f"|format(s.median) }}</span></div>
+        <div class="stat-tile"><div class="accent-bar" style="background:var(--amber)"></div><span class="stat-label">Std dev</span><span class="stat-value">{{ "%.1f"|format(s.std) }}</span></div>
+        <div class="stat-tile"><div class="accent-bar" style="background:var(--teal)"></div><span class="stat-label">Range</span><span class="stat-value">{{ s.min }}&ndash;{{ s.max }}</span></div>
+      </div>
     {% endif %}
-    <div class="grid">
+    <div class="grid" style="margin:16px 0 0">
       {% if res.word_frequency is defined %}
       <div>
-        <h3>Top {{ res.word_frequency|length }} words</h3>
-        <div class="scroll"><table>
-          <tr><th class="num">#</th><th>Word</th><th class="num">Count</th></tr>
-          {% for w in res.word_frequency %}<tr><td class="num">{{ loop.index }}</td><td>{{ w.word }}</td><td class="num">{{ w.count }}</td></tr>{% endfor %}
-        </table></div>
+        <h3><span class="dot" style="background:var(--blue)"></span>Top {{ res.word_frequency|length }} words</h3>
+        {{ bars(res.word_frequency, '--blue', '--cyan') }}
       </div>
       {% endif %}
       {% if res.sentence_starts is defined %}
       <div>
-        <h3>Top {{ res.sentence_starts|length }} sentence starts</h3>
-        <div class="scroll"><table>
-          <tr><th class="num">#</th><th>Word</th><th class="num">Count</th></tr>
-          {% for w in res.sentence_starts %}<tr><td class="num">{{ loop.index }}</td><td>{{ w.word }}</td><td class="num">{{ w.count }}</td></tr>{% endfor %}
-        </table></div>
+        <h3><span class="dot" style="background:var(--violet)"></span>Top {{ res.sentence_starts|length }} sentence starts</h3>
+        {{ bars(res.sentence_starts, '--violet', '--rose') }}
       </div>
       {% endif %}
     </div>
