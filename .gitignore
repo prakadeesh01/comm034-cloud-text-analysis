@@ -240,3 +240,10 @@ build/
 
 # Module sample texts (uploaded by hand, not tracked)
 SampleTexts/
+
+# Saved Terraform plans: single-use binary files that can hold sensitive values
+tfplan
+*.tfplan
+
+# Cloud Monitoring downloads from scripts/fetch_usage.sh
+usage/
