@@ -53,6 +53,9 @@ pipeline/               warehouse-pipeline Cloud Function
 scripts/
   check_splitter.py     local check of the sentence splitter against NLTK punkt
   splitter_results.txt  latest output of that check
+  fetch_usage.sh        hourly Cloud Monitoring usage, saved to usage/ (A7)
+  summarise_usage.py    daily totals per service from those downloads (A7)
+  bq_bytes_billed.sql   BigQuery bytes billed per day and caller (A7)
 terraform/
   main.tf               APIs, module wiring, cross-module IAM
   variables.tf          project_id, region, pipeline_schedule
@@ -184,6 +187,18 @@ The system was built in stages, one commit (or small group of commits) per stage
 | T6b | A5 | Reporting page and manual pipeline trigger |
 | T7 | A6 | Image cleanup policy, final tidy, destroy and re-apply test |
 | Refinement | A1, A2, A3 | Sentence splitter generalised and validated against NLTK punkt; only the selected analyses are computed; comparison table on the results page |
+| Evidence | A7 | Usage scripts behind the cost discussion; saved Terraform plans ignored |
+
+## Cost evidence (A7)
+
+The cost discussion uses Cloud Monitoring data, which is kept after `terraform destroy`:
+
+```bash
+bash scripts/fetch_usage.sh          # hourly metrics since 30 Nov 2026 into usage/ (git-ignored)
+python scripts/summarise_usage.py    # daily requests and billable seconds per service, Firestore and Storage totals
+```
+
+`scripts/bq_bytes_billed.sql` lists BigQuery bytes billed per day and caller; run it in the BigQuery console.
 
 ## Author
 
